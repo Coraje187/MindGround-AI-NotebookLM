@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MindGround AI | Grounded Research & Notebook Assistant</title>
+  <meta name="description" content="NotebookLM-inspired research workspace for grounded Q&A, source citation tracking, executive briefings, and automated podcast script generation.">
+  <link rel="stylesheet" href="styles.css">
+  <!-- PDF.js library for browser-side PDF text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Navbar Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">🧠</div>
+        <div class="brand-title">
+          MindGround <span style="font-weight:400; color:var(--text-muted);">AI</span>
+          <span class="badge-tag">NotebookLM Mode</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-secondary" id="btn-paste-modal">
+          <span>📋</span> Paste Text
+        </button>
+        <button class="btn btn-primary" id="btn-upload-file">
+          <span>➕</span> Add Source
+        </button>
+        <input type="file" id="file-input" accept=".txt,.md,.csv,.json,.pdf" style="display: none;">
+      </div>
+    </header>
+
+    <!-- Main Workspace (3 Columns) -->
+    <main class="main-workspace">
+      <!-- Left Column: Sources & Presets -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-title">📁 Active Sources (<span id="source-count">0</span>)</span>
+          <button class="btn btn-icon" id="btn-clear-sources" title="Clear all sources">🗑️</button>
+        </div>
+
+        <div class="sources-content" id="sources-list">
+          <!-- Dynamic Source Cards will render here -->
+        </div>
+
+        <!-- Presets Section -->
+        <div class="presets-section">
+          <div class="presets-label">Load Knowledge Packs</div>
+          <div id="presets-list">
+            <!-- Dynamic Presets rendered via JS -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Column: Studio & Chat -->
+      <section class="studio-center">
+        <!-- Quick Action Bar -->
+        <div class="studio-quick-bar">
+          <div class="quick-bar-title">Studio Studio Generation Tools</div>
+          <div class="action-cards-grid">
+            <button class="action-card" id="act-podcast">
+              <span class="action-icon">🎙️</span>
+              <span class="action-title">Audio Overview</span>
+              <span class="action-desc">Generate 2-host podcast script</span>
+            </button>
+            <button class="action-card" id="act-brief">
+              <span class="action-icon">📋</span>
+              <span class="action-title">Executive Brief</span>
+              <span class="action-desc">Key takeaways & metrics</span>
+            </button>
+            <button class="action-card" id="act-study">
+              <span class="action-icon">❓</span>
+              <span class="action-title">Study Guide</span>
+              <span class="action-desc">Practice Q&As & concepts</span>
+            </button>
+            <button class="action-card" id="act-entities">
+              <span class="action-icon">💡</span>
+              <span class="action-title">Entity Tags</span>
+              <span class="action-desc">Extract key topics & entities</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Timeline Feed -->
+        <div class="chat-feed" id="chat-feed">
+          <!-- Initial Welcome Hero -->
+          <div class="welcome-hero" id="welcome-hero">
+            <div class="hero-icon">✨</div>
+            <h1 class="hero-title">Grounded Intelligence Studio</h1>
+            <p class="hero-sub">Upload notes, reports, or articles on the left. Ask questions to get answers directly cited and grounded in your documents.</p>
+          </div>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="chat-input-area">
+          <form id="chat-form" class="input-box-wrapper">
+            <input type="text" id="chat-input" class="chat-input" placeholder="Ask a question about your sources... (e.g., 'What are the top AI search trends for 2026?')" autocomplete="off">
+            <button type="submit" class="btn btn-primary" style="padding: 8px 14px;">
+              <span>Send</span> ➔
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right Column: Source Inspector & Audio Overview -->
+      <aside class="sidebar sidebar-right">
+        <div class="sidebar-header">
+          <span class="sidebar-title">🔍 Source Inspector</span>
+        </div>
+
+        <div class="source-inspector">
+          <!-- Audio Overview Card -->
+          <div class="audio-player-card" id="audio-card">
+            <div class="audio-header">
+              <span class="audio-title">🎙️ Audio Overview</span>
+              <div class="waveform-anim" id="waveform" style="display: none;">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+              </div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted);" id="audio-status-text">Click "Audio Overview" above to generate a conversational podcast script from your documents.</p>
+            <div class="audio-controls">
+              <button class="btn btn-primary" id="btn-play-audio" style="font-size: 0.8rem; padding: 6px 12px;" disabled>
+                ▶ Play Podcast
+              </button>
+              <div class="progress-bar-bg">
+                <div class="progress-fill" id="audio-progress" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inspector Content Area -->
+          <div class="inspector-view" id="inspector-content">
+            <p style="font-size: 0.85rem; color: var(--text-dim); text-align: center; margin-top: 40px;">
+              Click any source card or inline citation badge <span class="citation-badge">[Source #1]</span> in the chat to inspect exact grounded excerpts here.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Paste Text Modal -->
+  <div class="modal-backdrop" id="paste-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Paste Custom Knowledge Text</h3>
+        <button class="btn btn-icon" id="btn-close-modal">✖</button>
+      </div>
+      <input type="text" id="paste-title" class="chat-input" style="background:rgba(0,0,0,0.3); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color);" placeholder="Document Title (e.g. Q3 Sales Notes)">
+      <textarea id="paste-content" class="textarea-field" placeholder="Paste your article, raw text, or notes here..."></textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button class="btn btn-secondary" id="btn-cancel-paste">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-paste">Add to Knowledge Base</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sample-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
