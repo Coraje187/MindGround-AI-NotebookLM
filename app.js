@@ -248,14 +248,14 @@ class MindGroundApp {
       card.innerHTML = `
         <div class="source-header">
           <div class="source-title-row">
-            <span class="source-icon">${source.icon}</span>
-            <span class="source-title">${source.title}</span>
+            <span class="source-icon">${this.escapeHtml(source.icon)}</span>
+            <span class="source-title">${this.escapeHtml(source.title)}</span>
           </div>
           <button class="source-remove" title="Remove source">✖</button>
         </div>
         <div class="source-meta">
           <span>${source.chunks.length} chunks</span>
-          <span>• ${source.category}</span>
+          <span>• ${this.escapeHtml(source.category)}</span>
         </div>
       `;
 
@@ -280,6 +280,8 @@ class MindGroundApp {
     this.updateSourcesUI();
     if (this.activeSourceId) {
       this.setActiveSource(this.activeSourceId);
+    } else if (this.inspectorEl) {
+      this.inspectorEl.innerHTML = `<p style="font-size:0.85rem; color:var(--text-dim); text-align:center; padding:16px;">Select a source to inspect its grounded chunks.</p>`;
     }
   }
 
@@ -291,12 +293,12 @@ class MindGroundApp {
 
     // Display in Source Inspector
     let html = `<div style="margin-bottom:12px;">
-      <h4 style="font-family:var(--font-heading); color:var(--text-main); font-size:1.05rem; font-weight:700;">${source.icon} ${source.title}</h4>
-      <div style="font-size:0.75rem; color:var(--primary); font-weight:600; margin-top:2px;">${source.filename}</div>
+      <h4 style="font-family:var(--font-heading); color:var(--text-main); font-size:1.05rem; font-weight:700;">${this.escapeHtml(source.icon)} ${this.escapeHtml(source.title)}</h4>
+      <div style="font-size:0.75rem; color:var(--primary); font-weight:600; margin-top:2px;">${this.escapeHtml(source.filename)}</div>
     </div>`;
 
     source.chunks.forEach((chunk) => {
-      html += `<div style="margin-bottom:12px; padding:10px; background:rgba(0,0,0,0.2); border-left:3px solid var(--primary); border-radius:4px;" id="chunk-${source.id}-${chunk.id}">
+      html += `<div style="margin-bottom:12px; padding:10px; background:rgba(0,0,0,0.2); border-left:3px solid var(--primary); border-radius:4px;" id="chunk-${this.escapeHtml(source.id)}-${chunk.id}">
         <span style="font-size:0.7rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">CHUNK #${chunk.id}</span>
         <div>${this.escapeHtml(chunk.text)}</div>
       </div>`;
@@ -373,23 +375,31 @@ class MindGroundApp {
     matchedChunks.sort((a, b) => b.score - a.score);
 
     if (matchedChunks.length === 0) {
-      // Fallback top chunks
-      const firstSource = this.sources[0];
-      matchedChunks.push({
-        sourceId: firstSource.id,
-        sourceTitle: firstSource.title,
-        chunkId: firstSource.chunks[0].id,
-        text: firstSource.chunks[0].text,
-        score: 1
-      });
+      const nonEmptySource = this.sources.find(s => Array.isArray(s.chunks) && s.chunks.length > 0);
+      if (nonEmptySource) {
+        matchedChunks.push({
+          sourceId: nonEmptySource.id,
+          sourceTitle: nonEmptySource.title,
+          chunkId: nonEmptySource.chunks[0].id,
+          text: nonEmptySource.chunks[0].text,
+          score: 1
+        });
+      }
     }
 
     // Top 2 citations
     const topCitations = matchedChunks.slice(0, 2);
-    
-    // Synthesize response based on content
-    let responseBody = `Based on your active sources, here is what the documents state regarding **"${this.escapeHtml(query)}"**:\n\n`;
-    
+
+    if (topCitations.length === 0) {
+      return {
+        answerText: `No readable text chunks were found in your uploaded sources for **"${query}"**.`,
+        citations: []
+      };
+    }
+
+    // Synthesize response based on content (formatMarkdown handles HTML escaping)
+    let responseBody = `Based on your active sources, here is what the documents state regarding **"${query}"**:\n\n`;
+
     topCitations.forEach((c) => {
       responseBody += `• ${c.text.substring(0, 200)}... `;
     });
@@ -407,12 +417,12 @@ class MindGroundApp {
     msgEl.className = `chat-message ${sender}`;
 
     const avatar = sender === 'user' ? '👤' : '🧠';
-    
+
     let citationsHtml = '';
     if (citations.length > 0) {
       citationsHtml = `<div style="margin-top:12px; font-size:0.78rem; font-weight:600; color:var(--text-muted);">Grounded Sources: `;
-      citations.forEach((c) => {
-        citationsHtml += `<span class="citation-badge" onclick="window.app.inspectChunk('${c.sourceId}', ${c.chunkId})">📌 ${c.sourceTitle} #${c.chunkId}</span> `;
+      citations.forEach((c, idx) => {
+        citationsHtml += `<span class="citation-badge js-citation-badge" data-idx="${idx}">📌 ${this.escapeHtml(c.sourceTitle)} #${c.chunkId}</span> `;
       });
       citationsHtml += `</div>`;
     }
@@ -426,6 +436,13 @@ class MindGroundApp {
         ${citationsHtml}
       </div>
     `;
+
+    msgEl.querySelectorAll('.js-citation-badge').forEach((badge) => {
+      badge.addEventListener('click', () => {
+        const c = citations[Number(badge.dataset.idx)];
+        if (c) this.inspectChunk(c.sourceId, c.chunkId);
+      });
+    });
 
     this.chatFeedEl.appendChild(msgEl);
     this.chatFeedEl.scrollTop = this.chatFeedEl.scrollHeight;
