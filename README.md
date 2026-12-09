@@ -3,7 +3,7 @@
 A high-performance, client-side research workspace and NotebookLM alternative for grounded document analysis, PDF text extraction, interactive citation tracking, executive briefing synthesis, and 2-host audio podcast generation.
 
 ![MindGround AI Studio](https://img.shields.io/badge/Status-Production--Ready-emerald?style=for-the-badge)
-![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)
 
 ---
 
@@ -56,7 +56,7 @@ mindground-ai/
 
 ## 📜 License
 
-MIT License. Open source and ready for extension!
+Apache-2.0 License. Open source and ready for extension!
 
 ## License & Trademarks
 
